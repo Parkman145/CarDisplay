@@ -1,3 +1,6 @@
 [submodule "Display/lib/NeoPixel-Effects"]
 	path = Display/lib/NeoPixel-Effects
 	url = https://github.com/Parkman145/NeoPixel-Effects.git
+[submodule "Display/lib/CNDA"]
+	path = Display/lib/CNDA
+	url = https://github.com/Parkman145/CNDA.git
