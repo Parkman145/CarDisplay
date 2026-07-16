@@ -1,6 +1,5 @@
 #include <Adafruit_Protomatter.h>
-#include "effects.h"
-#include "effect_presets.h"
+#include <Adafruit_LIS3DH.h>
 
 uint8_t rgbPins[]  = {7, 8, 9, 10, 11, 12};
 uint8_t addrPins[] = {17, 18, 19, 20, 21};
@@ -8,25 +7,30 @@ uint8_t clockPin   = 14;
 uint8_t latchPin   = 15;
 uint8_t oePin      = 16;
 
+#define LIS3DH_CLK 13
+#define LIS3DH_MISO 12
+#define LIS3DH_MOSI 11
+#define LIS3DH_CS 10
+
+Adafruit_LIS3DH lis = Adafruit_LIS3DH();
+
+
 Adafruit_Protomatter matrix(
   64, 4, 1, rgbPins, 4, addrPins, clockPin, latchPin, oePin, false);
 
-double pi = 3.14159265359;
-int circle_x = 0;
 int res_x = 64;
 int res_y = 32;
-double x_low = -2;
-double x_high = 2;
-double y_low = -1;
-double y_high = 1;
 double brightness = 0.2;
-// NEOFX::linear_gradient effect{NEOFX::rainbow, 1.0, 1.0, pi/4};
-// NEOFX::radial effect{NEOFX::rainbow, 1.0, 1.0};
-auto effect = NEOFX::effect_presets::white_chase;
-double t = 0;
-double dt = 0.1;
 void setup(void) {
-  Serial.begin(9600);
+  Serial.begin(115200);
+ 
+
+  // Accelerometer setup
+  if (! lis.begin(0x19)) {   // change this to 0x19 for alternative i2c address
+    Serial.println("Couldnt start accelerometer");
+    while (1) yield();
+  }
+
 
   // Initialize matrix...
   ProtomatterStatus status = matrix.begin();
@@ -45,29 +49,23 @@ void setup(void) {
 }
 
 void loop(void) {
-  for (int i = 0; i < res_x; i++){
-    double a = 0;
-    double b = res_x - 1;
-    double c = x_low;
-    double d = x_high;
-    double x_in = i;
-    double x = c + (x_in-a)*(d-c)/(b-a);
-    for (int j = 0; j < res_y; j++){
-      double a = 0;
-      double b = res_y - 1;
-      double c = y_low;
-      double d = y_high;
-      double y_in = j;
-      double y = c + (y_in-a)*(d-c)/(b-a);
+  lis.read();
 
-      NEOFX::RGB color = effect(x, y, t)*brightness;
-      matrix.drawPixel(i, j, matrix.color565(color.R*255, color.G*255, color.B*255));
-    }  
-  }
+  sensors_event_t event;
+  lis.getEvent(&event);
+
+  Serial.print("\t\tX: "); Serial.print(event.acceleration.x);
+  Serial.print(" \tY: "); Serial.print(event.acceleration.y);
+  Serial.print(" \tZ: "); Serial.print(event.acceleration.z);
+  Serial.println(" m/s^2 ");
+
+  Serial.println();
+
+
+  matrix.setCursor(0, 0);
+  matrix.fillRect(0, 0, 64, 32, 0);
+  matrix.print(event.acceleration.z);
   matrix.show();
-
-
-  t += 0.1;
   delay(33);
 
 }
